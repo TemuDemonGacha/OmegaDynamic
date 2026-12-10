@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.4.0-alpha.3 (untested on a device)
+
+- New **Extra** tab: FPS bypass (60-360, capped by the screen refresh rate), frame extrapolation (experimental, visual only: camera and players), fast respawn, hide player, hide progress bar, no new best popup.
+- Fix: in-level logic was in a `PlayLayer::update` that `PlayLayer` does not declare, so it likely never ran (in-level menu button, landing buffer, auto-clicker). Moved to `postUpdate`.
+
 ## v0.4.0-alpha.2 (untested on a device)
 
 - **Global** tab: auto-clicker (adjustable interval), unlock all icons and colors (cosmetic).

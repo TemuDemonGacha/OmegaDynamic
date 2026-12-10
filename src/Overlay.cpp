@@ -17,7 +17,7 @@ constexpr float kRow = 20.f;
 constexpr float kFabRadius = 22.f;
 constexpr float kFabSize = 40.f;
 constexpr int kLogLines = 5;
-constexpr char const* kTabNames[5] = {"Tema", "Global", "Nivel", "Modos", "Tools"};
+constexpr char const* kTabNames[6] = {"Tema", "Global", "Nivel", "Extra", "Modos", "Tools"};
 
 constexpr int kPalette[10] = {
 	0x2A1245, 0x151515, 0x0B1230, 0x0A0A12, 0x4B2A7A,
@@ -260,6 +260,37 @@ void Overlay::buildLevel(float top) {
 	}
 }
 
+void Overlay::buildExtra(float top) {
+	auto& h = hacks();
+	stepRow("FPS bypass", h.fpsTarget ? std::to_string(h.fpsTarget) : std::string("OFF"), top, [this](int d) {
+		static constexpr int values[] = {0, 60, 90, 120, 144, 165, 240, 360};
+		auto& hh = hacks();
+		int i = 0;
+		while (i < 7 && values[i] < hh.fpsTarget) i++;
+		hh.fpsTarget = values[wrap(i, d, 8)];
+		applyFps();
+		hacksSave();
+		rebuild();
+	});
+	static constexpr struct { char const* name; bool Hacks::* field; } rows[] = {
+		{"Frame extrapolation", &Hacks::extrapolate},
+		{"Reaparicion rapida", &Hacks::instantRespawn},
+		{"Ocultar jugador", &Hacks::hidePlayer},
+		{"Ocultar progreso", &Hacks::hideProgress},
+		{"Sin aviso de record", &Hacks::noNewBest},
+	};
+	int i = 1;
+	for (auto const& row : rows) {
+		auto field = row.field;
+		toggleRow(row.name, hacks().*field, top - i++ * kRow, [this, field] {
+			hacks().*field = !(hacks().*field);
+			hacksSave();
+			rebuild();
+		});
+	}
+	addLabel("El FPS real no supera el refresco de la pantalla.", 10.f, top - 6.4f * kRow, 230.f, 0.3f, true);
+}
+
 void Overlay::buildModes(float top) {
 	auto& s = state();
 	auto& p = s.modes[s.curMode];
@@ -396,9 +427,9 @@ void Overlay::rebuild() {
 
 	if (!m_min) {
 		float tabY = h - kHeader - 14.f;
-		for (int i = 0; i < 5; i++) {
+		for (int i = 0; i < 6; i++) {
 			int idx = i;
-			addBtn(kTabNames[i], 29.f + i * 48.f, tabY, 46.f, 17.f, [this, idx] {
+			addBtn(kTabNames[i], 25.f + i * 40.f, tabY, 38.f, 17.f, [this, idx] {
 				m_tab = idx;
 				rebuild();
 				refreshSchedule();
@@ -409,7 +440,8 @@ void Overlay::rebuild() {
 			case 0: buildTheme(top); break;
 			case 1: buildGlobal(top); break;
 			case 2: buildLevel(top); break;
-			case 3: buildModes(top); break;
+			case 3: buildExtra(top); break;
+			case 4: buildModes(top); break;
 			default: buildTools(top); break;
 		}
 	}
@@ -505,7 +537,7 @@ void Overlay::setOpen(bool open) {
 }
 
 void Overlay::refreshSchedule() {
-	bool want = state().fps || (m_open && !m_min && m_tab == 4);
+	bool want = state().fps || (m_open && !m_min && m_tab == 5);
 	if (want && !m_updating) {
 		this->scheduleUpdate();
 		m_updating = true;
@@ -526,7 +558,7 @@ void Overlay::update(float dt) {
 			m_frames = 0;
 		}
 	}
-	if (m_open && !m_min && m_tab == 4 && logVersion() != m_logVer) {
+	if (m_open && !m_min && m_tab == 5 && logVersion() != m_logVer) {
 		m_logVer = logVersion();
 		refreshLog();
 	}

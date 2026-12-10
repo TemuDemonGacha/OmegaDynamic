@@ -4,6 +4,8 @@
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/modify/GameManager.hpp>
+#include <algorithm>
+#include <cmath>
 #include "Overlay.hpp"
 #include "Settings.hpp"
 #include "Hacks.hpp"
@@ -27,6 +29,44 @@ int modeOf(PlayerObject* p) {
 	if (p->m_isSwing) return 7;
 	return 0;
 }
+
+// Frame extrapolation: draws a node slightly ahead of its last physics position, then puts it
+// back before the next physics step. Qualified CCNode calls so game state is never touched.
+struct Extrapolated {
+	CCPoint last, vel, real;
+	float elapsed = 0.f;
+	bool seen = false, moved = false;
+
+	void apply(CCNode* node, float dt, float extra) {
+		if (!node) return;
+		auto pos = node->getPosition();
+		elapsed += dt;
+		if (!seen) {
+			seen = true;
+			last = pos;
+			elapsed = 0.f;
+			return;
+		}
+		if (pos.x != last.x || pos.y != last.y) {
+			auto d = pos - last;
+			// Big jumps are teleports or resets, not movement.
+			bool jump = std::abs(d.x) > 60.f || std::abs(d.y) > 60.f;
+			vel = (jump || elapsed <= 0.f) ? CCPoint{0.f, 0.f} : d * (1.f / elapsed);
+			last = pos;
+			elapsed = 0.f;
+		} else if (elapsed > 0.05f) {
+			vel = {0.f, 0.f}; // standing still
+		}
+		real = pos;
+		node->CCNode::setPosition(pos + vel * extra);
+		moved = true;
+	}
+
+	void restore(CCNode* node) {
+		if (node && moved) node->CCNode::setPosition(real);
+		moved = false;
+	}
+};
 
 // Adds the overlay (button + deck) to a parent plus a 3 s banner showing the mod ran.
 void attachOverlay(CCNode* parent, char const* where) {
@@ -68,6 +108,7 @@ class $modify(OmegaMenuLayer, MenuLayer) {
 	bool init() {
 		if (!MenuLayer::init()) return false;
 		omega::applySpeed(); // scheduler exists by now
+		omega::applyFps();
 		attachOverlay(this, "menu");
 		return true;
 	}
@@ -105,6 +146,10 @@ class $modify(OmegaPlayLayer, PlayLayer) {
 		bool autoDown = false;
 		float autoTime = 0.f;
 		bool drewHitboxes = false;
+		float deadTime = 0.f;
+		bool hidPlayer = false;
+		bool hidProgress = false;
+		Extrapolated exCamera, exP1, exP2;
 	};
 
 	void press(bool down) {
@@ -155,6 +200,64 @@ class $modify(OmegaPlayLayer, PlayLayer) {
 			if (h.solidWave && p->m_waveTrail) p->m_waveTrail->m_isSolid = true;
 		}
 		if (m_attemptLabel && h.hideAttempts) m_attemptLabel->setVisible(false);
+
+		// Only restore what we hid ourselves.
+		if (h.hidePlayer || f->hidPlayer) {
+			for (auto p : {m_player1, m_player2}) {
+				if (p) p->setOpacity(h.hidePlayer ? 0 : 255);
+			}
+			f->hidPlayer = h.hidePlayer;
+		}
+		if (h.hideProgress || f->hidProgress) {
+			if (m_progressBar && m_progressBar->getParent()) m_progressBar->getParent()->setVisible(!h.hideProgress);
+			if (m_percentageLabel) m_percentageLabel->setVisible(!h.hideProgress);
+			f->hidProgress = h.hideProgress;
+		}
+
+		// Attach to the scene itself (not to PlayLayer/UILayer): screen-space, above everything.
+		if (!m_fields->attached) {
+			if (auto scene = this->getParent()) {
+				attachOverlay(scene, "level");
+				m_fields->attached = true;
+			}
+		}
+
+		if (!m_player1) return;
+		respawn(dt);
+		autoClick(dt);
+		auto action = omega::bufferOnFrame(
+			m_player1->m_isOnGround, m_player1->m_isDead, modeOf(m_player1));
+		if (action != omega::BufferAction::None) press(action == omega::BufferAction::Press);
+
+		if (h.extrapolate && m_player1 && !m_player1->m_isDead) {
+			float extra = std::clamp(static_cast<float>(m_extraDelta), 0.f, 1.f / 240.f);
+			f->exCamera.apply(m_objectLayer, dt, extra);
+			f->exP1.apply(m_player1, dt, extra);
+			f->exP2.apply(m_player2, dt, extra);
+		}
+	}
+
+	void respawn(float dt) {
+		auto f = m_fields.self();
+		if (!omega::hacks().instantRespawn || !m_player1->m_isDead) {
+			f->deadTime = 0.f;
+			return;
+		}
+		f->deadTime += dt;
+		if (f->deadTime >= 0.05f) this->resetLevel();
+	}
+
+	// Undo the visual offsets before the game simulates the next step.
+	void restoreExtrapolation() {
+		auto f = m_fields.self();
+		f->exCamera.restore(m_objectLayer);
+		f->exP1.restore(m_player1);
+		f->exP2.restore(m_player2);
+	}
+
+	void showNewBest(bool newReward, int orbs, int diamonds, bool demonKey, bool noRetry, bool noTitle) {
+		if (omega::hacks().noNewBest) return;
+		PlayLayer::showNewBest(newReward, orbs, diamonds, demonKey, noRetry, noTitle);
 	}
 
 	void updateProgressbar() {
@@ -170,6 +273,7 @@ class $modify(OmegaPlayLayer, PlayLayer) {
 		omega::logReset();
 		omega::bufferReset();
 		omega::applySpeed();
+		omega::applyFps();
 		return true;
 	}
 
@@ -180,6 +284,10 @@ class $modify(OmegaPlayLayer, PlayLayer) {
 		m_fields->autoDown = false;
 		m_fields->autoTime = 0.f;
 		m_fields->tainted = false;
+		m_fields->deadTime = 0.f;
+		m_fields->exCamera = {};
+		m_fields->exP1 = {};
+		m_fields->exP2 = {};
 	}
 
 	// Noclip: ignore deaths, except the anti-cheat spike (so it behaves like normal noclip tools).
@@ -200,26 +308,6 @@ class $modify(OmegaPlayLayer, PlayLayer) {
 		}
 		PlayLayer::levelComplete();
 	}
-
-	void update(float dt) {
-		PlayLayer::update(dt);
-
-		// Attach to the scene itself (not to PlayLayer/UILayer): screen-space, above everything.
-		if (!m_fields->attached) {
-			if (auto scene = this->getParent()) {
-				attachOverlay(scene, "level");
-				m_fields->attached = true;
-			}
-		}
-
-		if (!m_player1) return;
-		autoClick(dt);
-		auto action = omega::bufferOnFrame(
-			m_player1->m_isOnGround, m_player1->m_isDead, modeOf(m_player1));
-		if (action == omega::BufferAction::None) return;
-		bool down = action == omega::BufferAction::Press;
-		press(down);
-	}
 };
 
 class $modify(OmegaPlayerObject, PlayerObject) {
@@ -236,5 +324,15 @@ class $modify(OmegaGameManager, GameManager) {
 	}
 	bool isColorUnlocked(int id, UnlockType type) {
 		return omega::hacks().unlockIcons || GameManager::isColorUnlocked(id, type);
+	}
+};
+
+class $modify(OmegaUpdateLayer, GJBaseGameLayer) {
+	void update(float dt) {
+		auto play = PlayLayer::get();
+		if (play && static_cast<GJBaseGameLayer*>(play) == this) {
+			static_cast<OmegaPlayLayer*>(play)->restoreExtrapolation();
+		}
+		GJBaseGameLayer::update(dt);
 	}
 };

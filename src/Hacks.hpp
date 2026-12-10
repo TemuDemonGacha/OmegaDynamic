@@ -19,6 +19,13 @@ struct Hacks {
 	bool solidWave = false;
 	bool hideAttempts = false;
 	bool exactPercent = false;
+	// extra
+	int fpsTarget = 0;        // 0 = leave the game's setting alone
+	bool extrapolate = false; // visual only
+	bool instantRespawn = false;
+	bool hidePlayer = false;
+	bool hideProgress = false;
+	bool noNewBest = false;
 };
 
 Hacks& hacks();
@@ -30,5 +37,8 @@ bool cheating();
 
 // Applies the speed setting to the global scheduler.
 void applySpeed();
+
+// Applies the FPS bypass target (the screen refresh rate is still the ceiling).
+void applyFps();
 
 } // namespace omega

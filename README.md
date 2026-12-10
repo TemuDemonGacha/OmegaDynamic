@@ -2,7 +2,7 @@
 
 Mod menu for **Geometry Dash Android64** (GD 2.2091, Geode 6.1.0), inspired by the PC Mega Hack menu. Touch-friendly floating button + draggable menu.
 
-> **v0.4.0-alpha.2 is untested on a device.** See `CHANGELOG.md`.
+> **v0.4.0-alpha.3 is untested on a device.** See `CHANGELOG.md`.
 
 ## Functions
 
@@ -20,10 +20,14 @@ Mod menu for **Geometry Dash Android64** (GD 2.2091, Geode 6.1.0), inspired by t
 | No shake / no mirror / no death effect | written, untested |
 | No trail / solid wave trail | written, untested |
 | Hide attempts / decimal percentage | written, untested |
+| FPS bypass | written, untested |
+| Frame extrapolation (experimental) | written, untested |
+| Fast respawn | written, untested |
+| Hide player / progress bar / new best popup | written, untested |
 | FPS counter | written, being tested |
 | Input log | written, being tested |
 | Landing click buffer (Cube/Ball/Robot/Spider) | written, untested |
-| Practice music, FPS bypass, replay/macros, StartPos switcher, level editor tools, other bypasses, etc. | **not implemented** |
+| Practice music, replay/macros, StartPos switcher, level editor tools, other bypasses, etc. | **not implemented** |
 
 The menu is not a copy of Mega Hack and does not claim feature parity with it.
 
