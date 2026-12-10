@@ -1,24 +1,28 @@
 # Changelog
 
-## v0.3.0-alpha.1 (untested: not compiled or run yet)
+## v0.3.0-alpha.2 (untested on device)
 
-Added:
-- **Landing input buffer** (Cube, Ball, Robot, Spider only). If you press the jump button while airborne and land within the configured window (0-200 ms, per mode) with the button already released, the mod injects one press on the landing frame and the matching release on the next frame. If you are still holding at landing, vanilla behavior is untouched.
-- Global buffer switch + per-mode enable and window in the Modos tab. Disabled by default; when off, nothing is injected.
-- Safe handling of death/restart/new level: pending state is cleared on `resetLevel` and `PlayLayer::init`; no press is injected if the player is dead.
+- Fix: the button did not appear. The overlay was attached to `PlayLayer`; it is now attached to `UILayer` (screen-space HUD) in levels.
+- Also attached to the main menu so you can check the mod loads without opening a level.
+- A 3-second banner `Omega Dynamic <version> (menu|level)` is shown when the overlay is created, and the same is written to the Geode log. Banner visible + no button = button problem; no banner = mod/hook not running.
+- Fix: `PlayLayer::init` signature for GD 2.2091.
+
+## v0.3.0-alpha.1 (compiled in CI, untested on device)
+
+- Landing input buffer (Cube, Ball, Robot, Spider only). Press while airborne, land within the window (0-200 ms) with the button released: one press is injected on the landing frame and released on the next. If you are still holding, vanilla behavior is untouched.
+- Global switch + per-mode enable and window. Off by default.
+- Pending state is cleared on `resetLevel` and `PlayLayer::init`; nothing is injected when the player is dead.
 - Input log marks injected events with `(buf)`.
 
-Limitations (by design, documented):
-- Granularity is one frame: the injected press is processed after the frame in which landing was detected, so it lands about one frame later than a perfect click. It does not click between frames.
-- Wall-clock window; not adjusted for practice speed changes.
-- Player 1 only; dual-mode player 2 is untouched.
-- Not a port or reimplementation of any other mod. Afterflow's internals were not available, so no equivalence is claimed.
-- No predictive correction yet. Stage Fuerza/Timing and per-mode Etapa are stored but unused.
+Limitations:
+- One-frame granularity (no clicks between frames); wall-clock window; player 1 only.
+- Not a port of any other mod; no equivalence with Afterflow is claimed.
+- No predictive correction. Stage Fuerza/Timing and per-mode Etapa are stored but unused.
 - Ship, Wave, UFO and Swing have no buffer.
 
 Still not implemented: Frame Stepper, StartPos helpers, rounded corners.
 
-## v0.2.0 (untested)
+## v0.2.0
 
 - Floating button, draggable control deck, themes, profiles/stages (stored), FPS counter, input log, versioned persistent settings.
 

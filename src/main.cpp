@@ -1,6 +1,8 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/UILayer.hpp>
+#include <Geode/modify/MenuLayer.hpp>
 #include "Overlay.hpp"
 #include "Settings.hpp"
 #include "Log.hpp"
@@ -23,12 +25,61 @@ int modeOf(PlayerObject* p) {
 	if (p->m_isSwing) return 7;
 	return 0;
 }
+
+// Adds the overlay (button + deck) to a screen-space parent, plus a 3 s banner that proves
+// the mod ran. If you see the banner but no button, the problem is the button; if you see
+// neither, the mod/hook is not running (check Geode > Mods for load errors).
+void attachOverlay(CCNode* parent, char const* where) {
+	if (!parent) return;
+	auto id = "omega-overlay"_spr;
+	if (parent->getChildByID(id)) return;
+
+	auto overlay = omega::Overlay::create();
+	if (!overlay) {
+		log::error("Omega Dynamic: overlay creation failed ({})", where);
+		return;
+	}
+	overlay->setID(id);
+	parent->addChild(overlay, 10000);
+
+	auto win = CCDirector::get()->getWinSize();
+	auto text = fmt::format("Omega Dynamic {} ({})", Mod::get()->getVersion().toVString(), where);
+	auto banner = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
+	banner->setScale(0.4f);
+	banner->setPosition({win.width / 2, win.height - 14.f});
+	banner->runAction(CCSequence::create(
+		CCDelayTime::create(3.f),
+		CCFadeOut::create(0.5f),
+		CCRemoveSelf::create(),
+		nullptr));
+	parent->addChild(banner, 10001);
+
+	log::info("Omega Dynamic: overlay attached to {} (win {}x{})", where, win.width, win.height);
+}
 }
 
 $on_mod(Loaded) {
 	omega::load();
 	log::info("Omega Dynamic v{} loaded", Mod::get()->getVersion().toVString());
 }
+
+// Main menu: lets you confirm the mod loads and the button renders without opening a level.
+class $modify(OmegaMenuLayer, MenuLayer) {
+	bool init() {
+		if (!MenuLayer::init()) return false;
+		attachOverlay(this, "menu");
+		return true;
+	}
+};
+
+// In-level HUD layer: screen-space, so the button is not affected by the game camera.
+class $modify(OmegaUILayer, UILayer) {
+	bool init(GJBaseGameLayer* layer) {
+		if (!UILayer::init(layer)) return false;
+		attachOverlay(this, "level");
+		return true;
+	}
+};
 
 // Logs real input and feeds the landing buffer. Real input is always forwarded unchanged.
 class $modify(OmegaBaseGameLayer, GJBaseGameLayer) {
@@ -51,9 +102,6 @@ class $modify(OmegaPlayLayer, PlayLayer) {
 		if (!PlayLayer::init(level, dontCreateObjects)) return false;
 		omega::logReset();
 		omega::bufferReset();
-		if (auto overlay = omega::Overlay::create()) {
-			this->addChild(overlay, 1000);
-		}
 		return true;
 	}
 
