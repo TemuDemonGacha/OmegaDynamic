@@ -2,6 +2,8 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#include <Geode/modify/PlayerObject.hpp>
+#include <Geode/modify/GameManager.hpp>
 #include "Overlay.hpp"
 #include "Settings.hpp"
 #include "Hacks.hpp"
@@ -73,6 +75,16 @@ class $modify(OmegaMenuLayer, MenuLayer) {
 
 // Logs real input and feeds the landing buffer. Real input is always forwarded unchanged.
 class $modify(OmegaBaseGameLayer, GJBaseGameLayer) {
+	void shakeCamera(float duration, float strength, float interval) {
+		if (omega::hacks().noShake) return;
+		GJBaseGameLayer::shakeCamera(duration, strength, interval);
+	}
+
+	void toggleFlipped(bool flip, bool noEffects) {
+		if (flip && omega::hacks().noMirror) return;
+		GJBaseGameLayer::toggleFlipped(flip, noEffects);
+	}
+
 	void handleButton(bool down, int button, bool isPlayer1) {
 		if (g_injecting) {
 			GJBaseGameLayer::handleButton(down, button, isPlayer1);
@@ -89,6 +101,67 @@ class $modify(OmegaBaseGameLayer, GJBaseGameLayer) {
 class $modify(OmegaPlayLayer, PlayLayer) {
 	struct Fields {
 		bool attached = false;
+		bool tainted = false;    // cheats were active at some point of this attempt
+		bool autoDown = false;
+		float autoTime = 0.f;
+		bool drewHitboxes = false;
+	};
+
+	void press(bool down) {
+		omega::logPush(down, 1, true, true);
+		g_injecting = true;
+		this->handleButton(down, 1, true);
+		g_injecting = false;
+	}
+
+	void autoClick(float dt) {
+		auto& h = omega::hacks();
+		auto f = m_fields.self();
+		if (!h.autoClick || m_player1->m_isDead) {
+			if (f->autoDown) press(false);
+			f->autoDown = false;
+			f->autoTime = 0.f;
+			return;
+		}
+		f->autoTime += dt;
+		if (f->autoTime * 1000.f < h.clickMs) return;
+		f->autoTime = 0.f;
+		f->autoDown = !f->autoDown;
+		press(f->autoDown);
+	}
+
+	void postUpdate(float dt) {
+		PlayLayer::postUpdate(dt);
+		auto& h = omega::hacks();
+		auto f = m_fields.self();
+		if (omega::cheating()) f->tainted = true;
+
+		if (h.hitboxes && m_debugDrawNode) {
+			bool was = m_isDebugDrawEnabled;
+			m_isDebugDrawEnabled = true;
+			m_debugDrawNode->setVisible(true);
+			this->updateDebugDraw();
+			m_isDebugDrawEnabled = was;
+			f->drewHitboxes = true;
+		} else if (f->drewHitboxes && m_debugDrawNode) {
+			m_debugDrawNode->clear();
+			m_debugDrawNode->setVisible(m_isDebugDrawEnabled);
+			f->drewHitboxes = false;
+		}
+
+		for (auto p : {m_player1, m_player2}) {
+			if (!p) continue;
+			if (h.noTrail && p->m_regularTrail) p->m_regularTrail->setVisible(false);
+			if (h.solidWave && p->m_waveTrail) p->m_waveTrail->m_isSolid = true;
+		}
+		if (m_attemptLabel && h.hideAttempts) m_attemptLabel->setVisible(false);
+	}
+
+	void updateProgressbar() {
+		PlayLayer::updateProgressbar();
+		if (omega::hacks().exactPercent && m_percentageLabel) {
+			m_percentageLabel->setString(fmt::format("{:.2f}%", this->getCurrentPercent()).c_str());
+		}
 	};
 
 	// GD 2.2091 signature: init(GJGameLevel*, bool dontCreateObjects)
@@ -103,6 +176,10 @@ class $modify(OmegaPlayLayer, PlayLayer) {
 	void resetLevel() {
 		PlayLayer::resetLevel();
 		omega::bufferReset(); // death / restart: drop any pending press
+		if (m_fields->autoDown) press(false);
+		m_fields->autoDown = false;
+		m_fields->autoTime = 0.f;
+		m_fields->tainted = false;
 	}
 
 	// Noclip: ignore deaths, except the anti-cheat spike (so it behaves like normal noclip tools).
@@ -113,10 +190,10 @@ class $modify(OmegaPlayLayer, PlayLayer) {
 
 	// Safe Mode: do not let a level be completed while cheats are active.
 	void levelComplete() {
-		if (omega::hacks().safeMode && omega::cheating()) {
+		if (omega::hacks().safeMode && (m_fields->tainted || omega::cheating())) {
 			FLAlertLayer::create(
 				"Omega Dynamic",
-				"Safe Mode: no se puede completar el nivel con trucos activos (Noclip / velocidad distinta de 1.00x).",
+				"Safe Mode: no se puede completar un intento en el que usaste trucos.",
 				"OK")->show();
 			this->resetLevel();
 			return;
@@ -136,13 +213,28 @@ class $modify(OmegaPlayLayer, PlayLayer) {
 		}
 
 		if (!m_player1) return;
+		autoClick(dt);
 		auto action = omega::bufferOnFrame(
 			m_player1->m_isOnGround, m_player1->m_isDead, modeOf(m_player1));
 		if (action == omega::BufferAction::None) return;
 		bool down = action == omega::BufferAction::Press;
-		omega::logPush(down, 1, true, true);
-		g_injecting = true;
-		this->handleButton(down, 1, true);
-		g_injecting = false;
+		press(down);
+	}
+};
+
+class $modify(OmegaPlayerObject, PlayerObject) {
+	void playDeathEffect() {
+		if (omega::hacks().noDeathFx) return;
+		PlayerObject::playDeathEffect();
+	}
+};
+
+// Cosmetic only: shows every icon and color as unlocked while the option is on.
+class $modify(OmegaGameManager, GameManager) {
+	bool isIconUnlocked(int id, IconType type) {
+		return omega::hacks().unlockIcons || GameManager::isIconUnlocked(id, type);
+	}
+	bool isColorUnlocked(int id, UnlockType type) {
+		return omega::hacks().unlockIcons || GameManager::isColorUnlocked(id, type);
 	}
 };

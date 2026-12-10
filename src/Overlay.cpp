@@ -17,7 +17,7 @@ constexpr float kRow = 20.f;
 constexpr float kFabRadius = 22.f;
 constexpr float kFabSize = 40.f;
 constexpr int kLogLines = 5;
-constexpr char const* kTabNames[4] = {"Tema", "Global", "Modos", "Tools"};
+constexpr char const* kTabNames[5] = {"Tema", "Global", "Nivel", "Modos", "Tools"};
 
 constexpr int kPalette[10] = {
 	0x2A1245, 0x151515, 0x0B1230, 0x0A0A12, 0x4B2A7A,
@@ -217,9 +217,47 @@ void Overlay::buildGlobal(float top) {
 		hacksSave();
 		rebuild();
 	});
-	addLabel(cheating() ? "Trucos activos: SI" : "Trucos activos: NO", 10.f, top - 3.4f * kRow, 230.f, 0.35f);
-	addLabel("Safe Mode: con trucos activos no se puede", 10.f, top - 4.4f * kRow, 230.f, 0.3f, true);
-	addLabel("completar el nivel (se reinicia el intento).", 10.f, top - 5.1f * kRow, 230.f, 0.3f, true);
+	toggleRow("Auto-clic", h.autoClick, top - 3 * kRow, [this] {
+		auto& hh = hacks();
+		hh.autoClick = !hh.autoClick;
+		hacksSave();
+		rebuild();
+	});
+	stepRow("Clic cada", fmt::format("{}ms", h.clickMs), top - 4 * kRow, [this](int d) {
+		auto& hh = hacks();
+		hh.clickMs = std::clamp(hh.clickMs + d * 10, 20, 1000);
+		hacksSave();
+		rebuild();
+	});
+	toggleRow("Desbloquear iconos", h.unlockIcons, top - 5 * kRow, [this] {
+		auto& hh = hacks();
+		hh.unlockIcons = !hh.unlockIcons;
+		hacksSave();
+		rebuild();
+	});
+	addLabel(cheating() ? "Trucos activos: SI" : "Trucos activos: NO", 10.f, top - 6.5f * kRow, 230.f, 0.35f);
+}
+
+void Overlay::buildLevel(float top) {
+	static constexpr struct { char const* name; bool Hacks::* field; } rows[] = {
+		{"Ver hitboxes", &Hacks::hitboxes},
+		{"Sin temblor", &Hacks::noShake},
+		{"Sin modo espejo", &Hacks::noMirror},
+		{"Sin efecto de muerte", &Hacks::noDeathFx},
+		{"Sin estela", &Hacks::noTrail},
+		{"Estela wave solida", &Hacks::solidWave},
+		{"Ocultar intentos", &Hacks::hideAttempts},
+		{"Porcentaje decimal", &Hacks::exactPercent},
+	};
+	int i = 0;
+	for (auto const& row : rows) {
+		auto field = row.field;
+		toggleRow(row.name, hacks().*field, top - i++ * kRow, [this, field] {
+			hacks().*field = !(hacks().*field);
+			hacksSave();
+			rebuild();
+		});
+	}
 }
 
 void Overlay::buildModes(float top) {
@@ -358,9 +396,9 @@ void Overlay::rebuild() {
 
 	if (!m_min) {
 		float tabY = h - kHeader - 14.f;
-		for (int i = 0; i < 4; i++) {
+		for (int i = 0; i < 5; i++) {
 			int idx = i;
-			addBtn(kTabNames[i], 10.f + 28.f + i * 60.f, tabY, 56.f, 17.f, [this, idx] {
+			addBtn(kTabNames[i], 29.f + i * 48.f, tabY, 46.f, 17.f, [this, idx] {
 				m_tab = idx;
 				rebuild();
 				refreshSchedule();
@@ -370,7 +408,8 @@ void Overlay::rebuild() {
 		switch (m_tab) {
 			case 0: buildTheme(top); break;
 			case 1: buildGlobal(top); break;
-			case 2: buildModes(top); break;
+			case 2: buildLevel(top); break;
+			case 3: buildModes(top); break;
 			default: buildTools(top); break;
 		}
 	}
@@ -466,7 +505,7 @@ void Overlay::setOpen(bool open) {
 }
 
 void Overlay::refreshSchedule() {
-	bool want = state().fps || (m_open && !m_min && m_tab == 3);
+	bool want = state().fps || (m_open && !m_min && m_tab == 4);
 	if (want && !m_updating) {
 		this->scheduleUpdate();
 		m_updating = true;
@@ -487,7 +526,7 @@ void Overlay::update(float dt) {
 			m_frames = 0;
 		}
 	}
-	if (m_open && !m_min && m_tab == 3 && logVersion() != m_logVer) {
+	if (m_open && !m_min && m_tab == 4 && logVersion() != m_logVer) {
 		m_logVer = logVersion();
 		refreshLog();
 	}

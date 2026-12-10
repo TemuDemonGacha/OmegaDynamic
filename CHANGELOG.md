@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.0-alpha.2 (untested on a device)
+
+- **Global** tab: auto-clicker (adjustable interval), unlock all icons and colors (cosmetic).
+- New **Nivel** tab: show hitboxes, no camera shake, no mirror portal, no death effect, no trail, solid wave trail, hide attempts, decimal percentage.
+- Safe Mode now also counts auto-clicker, hitboxes and no mirror, and remembers if a cheat was used at any point of the attempt (turning it off before the end no longer counts).
+
 ## v0.4.0-alpha.1 (new direction: Mega Hack style mod menu; untested)
 
 - New **Global** tab (replaces the old Etapas tab, which only stored unused values):
