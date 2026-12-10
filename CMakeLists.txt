@@ -9,7 +9,7 @@ else()
 	set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64")
 endif()
 
-project(OmegaDynamic VERSION 0.2.0)
+project(OmegaDynamic VERSION 0.3.0)
 
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
 

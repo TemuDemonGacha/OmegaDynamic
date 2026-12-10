@@ -55,6 +55,7 @@ void load() {
 	g.fps = m->getSavedValue<bool>("fps", false);
 	g.fpsCorner = geti("fps-corner", 0, 0, 3);
 	g.inputLog = m->getSavedValue<bool>("input-log", false);
+	g.bufferOn = m->getSavedValue<bool>("buffer-on", false);
 	g.curMode = geti("cur-mode", 0, 0, kModes - 1);
 	g.curStage = geti("cur-stage", 0, 0, kStages - 1);
 	for (int i = 0; i < kModes; i++) {
@@ -88,6 +89,7 @@ void save() {
 	m->setSavedValue<bool>("fps", g.fps);
 	seti("fps-corner", g.fpsCorner);
 	m->setSavedValue<bool>("input-log", g.inputLog);
+	m->setSavedValue<bool>("buffer-on", g.bufferOn);
 	seti("cur-mode", g.curMode);
 	seti("cur-stage", g.curStage);
 	for (int i = 0; i < kModes; i++) {

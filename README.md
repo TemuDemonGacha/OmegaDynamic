@@ -2,7 +2,7 @@
 
 Geometry Dash practice and gameplay-control mod for **Android64**, built with **Geode 6.1.0** for **GD 2.2091**.
 
-> **v0.2.0 is untested.** It has not been compiled or run on a device. See `CHANGELOG.md`.
+> **v0.3.0-alpha.1 is untested.** It has not been compiled or run on a device. See `CHANGELOG.md`.
 
 ## Status
 
@@ -11,13 +11,18 @@ Geometry Dash practice and gameplay-control mod for **Android64**, built with **
 | Floating button + draggable deck, minimize | written, untested |
 | Themes, colors, transparency, scale, animation | written, untested |
 | Persistent settings (versioned, clamped) | written, untested |
-| 8 mode profiles / 7 stages (stored values) | written, untested; values not consumed yet |
 | FPS counter | written, untested |
 | Input log | written, untested |
-| Input buffer / predictive correction | **not implemented** |
+| Landing input buffer (Cube/Ball/Robot/Spider) | written, untested |
+| Stages / per-mode stage (stored values) | stored only, no effect yet |
+| Predictive correction | **not implemented** |
 | Frame Stepper | **not implemented** |
 | StartPos helpers | **not implemented** |
 | Rounded corners option | **not implemented** |
+
+## Input buffer behavior
+
+Press jump while airborne; if you touch the ground within the window and your finger is already up, the mod performs the jump on landing (one-frame granularity). If you are still holding, the vanilla game handles it. Off by default.
 
 ## Build
 

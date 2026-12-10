@@ -24,10 +24,10 @@ void logClear() {
 	++g_ver;
 }
 
-void logPush(bool down, int button, bool isPlayer1) {
+void logPush(bool down, int button, bool isPlayer1, bool injected) {
 	if (!state().inputLog) return;
 	auto dt = std::chrono::duration<double>(std::chrono::steady_clock::now() - g_t0).count();
-	g_buf[g_head] = InputEvent{dt, down, button, isPlayer1};
+	g_buf[g_head] = InputEvent{dt, down, button, isPlayer1, injected};
 	g_head = (g_head + 1) % kLogSize;
 	if (g_count < kLogSize) g_count++;
 	++g_ver;

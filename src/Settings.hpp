@@ -47,11 +47,12 @@ struct State {
 	bool fps = false;
 	int fpsCorner = 0;   // 0 TL, 1 TR, 2 BL, 3 BR
 	bool inputLog = false;
-	// profiles / stages (stored data; applied by the input system, not implemented yet)
+	// input buffer
+	bool bufferOn = false; // master switch
 	int curMode = 0;
 	int curStage = 0;
 	std::array<ModeProfile, kModes> modes{};
-	std::array<StageCfg, kStages> stages{};
+	std::array<StageCfg, kStages> stages{}; // stored only; not consumed by the buffer yet
 };
 
 State& state();

@@ -1,5 +1,6 @@
 #include "Overlay.hpp"
 #include "Log.hpp"
+#include "InputBuffer.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -215,42 +216,51 @@ void Overlay::buildStages(float top) {
 		save();
 		rebuild();
 	});
-	addLabel("Solo se guardan: el sistema de input", 10.f, top - 3.6f * kRow, 230.f, 0.3f, true);
-	addLabel("que los usa aun no esta implementado.", 10.f, top - 4.3f * kRow, 230.f, 0.3f, true);
+	addLabel("Solo se guardan: el buffer actual aun", 10.f, top - 3.6f * kRow, 230.f, 0.3f, true);
+	addLabel("no usa Fuerza/Timing de las etapas.", 10.f, top - 4.3f * kRow, 230.f, 0.3f, true);
 }
 
 void Overlay::buildModes(float top) {
 	auto& s = state();
 	auto& p = s.modes[s.curMode];
-	stepRow("Modo", kModeNames[s.curMode], top, [this](int d) {
+	toggleRow("Buffer global", s.bufferOn, top, [this] {
+		auto& st = state();
+		st.bufferOn = !st.bufferOn;
+		save();
+		rebuild();
+	});
+	stepRow("Modo", kModeNames[s.curMode], top - kRow, [this](int d) {
 		auto& st = state();
 		st.curMode = wrap(st.curMode, d, kModes);
 		save();
 		rebuild();
 	});
-	toggleRow("Perfil activo", p.enabled, top - kRow, [this] {
+	if (!modeSupportsBuffer(s.curMode)) {
+		addLabel("Este modo no usa buffer de aterrizaje.", 10.f, top - 2.4f * kRow, 230.f, 0.3f, true);
+		return;
+	}
+	toggleRow("Perfil activo", p.enabled, top - 2 * kRow, [this] {
 		auto& st = state();
 		auto& m = st.modes[st.curMode];
 		m.enabled = !m.enabled;
 		save();
 		rebuild();
 	});
-	stepRow("Buffer ms", std::to_string(p.bufferMs), top - 2 * kRow, [this](int d) {
+	stepRow("Buffer ms", std::to_string(p.bufferMs), top - 3 * kRow, [this](int d) {
 		auto& st = state();
 		auto& m = st.modes[st.curMode];
 		m.bufferMs = std::clamp(m.bufferMs + d * 5, 0, 200);
 		save();
 		rebuild();
 	});
-	stepRow("Etapa", kStageNames[p.stage], top - 3 * kRow, [this](int d) {
+	stepRow("Etapa", kStageNames[p.stage], top - 4 * kRow, [this](int d) {
 		auto& st = state();
 		auto& m = st.modes[st.curMode];
 		m.stage = wrap(m.stage, d, kStages);
 		save();
 		rebuild();
 	});
-	addLabel("Solo se guardan: el sistema de input", 10.f, top - 4.6f * kRow, 230.f, 0.3f, true);
-	addLabel("que los usa aun no esta implementado.", 10.f, top - 5.3f * kRow, 230.f, 0.3f, true);
+	addLabel("Etapa: solo guardada, sin efecto aun.", 10.f, top - 5.2f * kRow, 230.f, 0.3f, true);
 }
 
 void Overlay::buildTools(float top) {
@@ -302,8 +312,8 @@ void Overlay::refreshLog() {
 	for (size_t i = 0; i < m_logLabels.size(); i++) {
 		if (i < logCount()) {
 			auto const& e = logAt(i);
-			m_logLabels[i]->setString(fmt::format("{:7.2f}s  P{}  {}  btn {}",
-				e.t, e.p1 ? 1 : 2, e.down ? "DOWN" : "UP", e.button).c_str());
+			m_logLabels[i]->setString(fmt::format("{:7.2f}s  P{}  {}{}  btn {}",
+				e.t, e.p1 ? 1 : 2, e.down ? "DOWN" : "UP", e.injected ? " (buf)" : "", e.button).c_str());
 		} else {
 			m_logLabels[i]->setString("");
 		}
