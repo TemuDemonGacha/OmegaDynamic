@@ -30,6 +30,8 @@ private:
 	void rebuild();
 	void buildTheme(float top);
 	void buildGlobal(float top);
+	void buildLevel(float top);
+	void buildExtra(float top);
 	void buildModes(float top);
 	void buildTools(float top);
 	void addBtn(std::string const& label, float cx, float cy, float w, float h,
