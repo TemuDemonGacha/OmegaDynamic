@@ -1,34 +1,33 @@
 # Omega Dynamic
 
-Geometry Dash practice and gameplay-control mod for **Android64**, built with **Geode 6.1.0** for **GD 2.2091**.
+Mod menu for **Geometry Dash Android64** (GD 2.2091, Geode 6.1.0), inspired by the PC Mega Hack menu. Touch-friendly floating button + draggable menu.
 
-> **v0.3.0-alpha.1 is untested.** It has not been compiled or run on a device. See `CHANGELOG.md`.
+> **v0.4.0-alpha.1 is untested on a device.** See `CHANGELOG.md`.
 
-## Status
+## Functions
 
-| Feature | Status |
+| Function | Status |
 |---|---|
-| Floating button + draggable deck, minimize | written, untested |
-| Themes, colors, transparency, scale, animation | written, untested |
-| Persistent settings (versioned, clamped) | written, untested |
-| FPS counter | written, untested |
-| Input log | written, untested |
-| Landing input buffer (Cube/Ball/Robot/Spider) | written, untested |
-| Stages / per-mode stage (stored values) | stored only, no effect yet |
-| Predictive correction | **not implemented** |
-| Frame Stepper | **not implemented** |
-| StartPos helpers | **not implemented** |
-| Rounded corners option | **not implemented** |
+| Floating button (logo) + draggable menu, minimize | written, being tested |
+| Themes / colors / transparency / scale / animation | written, being tested |
+| Persistent settings | written, being tested |
+| Noclip | written, untested |
+| Speedhack (0.10x - 3.00x) | written, untested |
+| Safe Mode (blocks level completion while Noclip/speed are active) | written, untested; **on by default** |
+| FPS counter | written, being tested |
+| Input log | written, being tested |
+| Landing click buffer (Cube/Ball/Robot/Spider) | written, untested |
+| Show hitboxes, practice music, FPS bypass, auto-clicker, replay/macros, icon/bypass tools, etc. | **not implemented** |
 
-## Input buffer behavior
+The menu is not a copy of Mega Hack and does not claim feature parity with it.
 
-Press jump while airborne; if you touch the ground within the window and your finger is already up, the mod performs the jump on landing (one-frame granularity). If you are still holding, the vanilla game handles it. Off by default.
+## Safe Mode
+
+With Noclip on or speed different from 1.00x, completing a level is blocked and the attempt resets. This keeps cheated runs out of your progress. Safe Mode can be turned off in the Global tab at your own risk. It only blocks completion; it does not stop other progress such as percentages saved on death.
 
 ## Build
 
-CI: `.github/workflows/android.yml` builds Android64 and uploads a `.geode` artifact.
-
-Local: install the Geode CLI and SDK, then `geode build --platform android64`.
+CI: `.github/workflows/android.yml` builds Android64 and uploads a `.geode` artifact. Local: Geode CLI + SDK, then `geode build --platform android64`.
 
 ## Install
 

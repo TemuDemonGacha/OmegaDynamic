@@ -1,6 +1,7 @@
 #include "Overlay.hpp"
 #include "Log.hpp"
 #include "InputBuffer.hpp"
+#include "Hacks.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -16,7 +17,7 @@ constexpr float kRow = 20.f;
 constexpr float kFabRadius = 22.f;
 constexpr float kFabSize = 40.f;
 constexpr int kLogLines = 5;
-constexpr char const* kTabNames[4] = {"Tema", "Etapas", "Modos", "Tools"};
+constexpr char const* kTabNames[4] = {"Tema", "Global", "Modos", "Tools"};
 
 constexpr int kPalette[10] = {
 	0x2A1245, 0x151515, 0x0B1230, 0x0A0A12, 0x4B2A7A,
@@ -194,31 +195,31 @@ void Overlay::buildTheme(float top) {
 	colorRow("Texto", &Colors::text, y);
 }
 
-void Overlay::buildStages(float top) {
-	auto& s = state();
-	auto& cfg = s.stages[s.curStage];
-	stepRow("Etapa", kStageNames[s.curStage], top, [this](int d) {
-		auto& st = state();
-		st.curStage = wrap(st.curStage, d, kStages);
-		save();
+// Mega Hack style global functions.
+void Overlay::buildGlobal(float top) {
+	auto& h = hacks();
+	toggleRow("Noclip", h.noclip, top, [this] {
+		auto& hh = hacks();
+		hh.noclip = !hh.noclip;
+		hacksSave();
 		rebuild();
 	});
-	stepRow("Fuerza", std::to_string(cfg.strength), top - kRow, [this](int d) {
-		auto& st = state();
-		auto& c = st.stages[st.curStage];
-		c.strength = std::clamp(c.strength + d * 5, 0, 100);
-		save();
+	stepRow("Velocidad", fmt::format("{:.2f}x", h.speedPct / 100.0), top - kRow, [this](int d) {
+		auto& hh = hacks();
+		hh.speedPct = std::clamp(hh.speedPct + d * 5, 10, 300);
+		applySpeed();
+		hacksSave();
 		rebuild();
 	});
-	stepRow("Timing ms", std::to_string(cfg.timingMs), top - 2 * kRow, [this](int d) {
-		auto& st = state();
-		auto& c = st.stages[st.curStage];
-		c.timingMs = std::clamp(c.timingMs + d * 5, 0, 200);
-		save();
+	toggleRow("Safe Mode", h.safeMode, top - 2 * kRow, [this] {
+		auto& hh = hacks();
+		hh.safeMode = !hh.safeMode;
+		hacksSave();
 		rebuild();
 	});
-	addLabel("Solo se guardan: el buffer actual aun", 10.f, top - 3.6f * kRow, 230.f, 0.3f, true);
-	addLabel("no usa Fuerza/Timing de las etapas.", 10.f, top - 4.3f * kRow, 230.f, 0.3f, true);
+	addLabel(cheating() ? "Trucos activos: SI" : "Trucos activos: NO", 10.f, top - 3.4f * kRow, 230.f, 0.35f);
+	addLabel("Safe Mode: con trucos activos no se puede", 10.f, top - 4.4f * kRow, 230.f, 0.3f, true);
+	addLabel("completar el nivel (se reinicia el intento).", 10.f, top - 5.1f * kRow, 230.f, 0.3f, true);
 }
 
 void Overlay::buildModes(float top) {
@@ -254,14 +255,6 @@ void Overlay::buildModes(float top) {
 		save();
 		rebuild();
 	});
-	stepRow("Etapa", kStageNames[p.stage], top - 4 * kRow, [this](int d) {
-		auto& st = state();
-		auto& m = st.modes[st.curMode];
-		m.stage = wrap(m.stage, d, kStages);
-		save();
-		rebuild();
-	});
-	addLabel("Etapa: solo guardada, sin efecto aun.", 10.f, top - 5.2f * kRow, 230.f, 0.3f, true);
 }
 
 void Overlay::buildTools(float top) {
@@ -376,7 +369,7 @@ void Overlay::rebuild() {
 		float top = tabY - 26.f;
 		switch (m_tab) {
 			case 0: buildTheme(top); break;
-			case 1: buildStages(top); break;
+			case 1: buildGlobal(top); break;
 			case 2: buildModes(top); break;
 			default: buildTools(top); break;
 		}

@@ -9,7 +9,7 @@ else()
 	set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64")
 endif()
 
-project(OmegaDynamic VERSION 0.3.0)
+project(OmegaDynamic VERSION 0.4.0)
 
 # Make logo.png available in-game as a sprite: "logo.png"_spr loads resources/logo.png.
 if (EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/logo.png)

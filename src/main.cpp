@@ -4,6 +4,7 @@
 #include <Geode/modify/MenuLayer.hpp>
 #include "Overlay.hpp"
 #include "Settings.hpp"
+#include "Hacks.hpp"
 #include "Log.hpp"
 #include "InputBuffer.hpp"
 
@@ -57,12 +58,14 @@ void attachOverlay(CCNode* parent, char const* where) {
 
 $on_mod(Loaded) {
 	omega::load();
+	omega::hacksLoad();
 	log::info("Omega Dynamic v{} loaded", Mod::get()->getVersion().toVString());
 }
 
 class $modify(OmegaMenuLayer, MenuLayer) {
 	bool init() {
 		if (!MenuLayer::init()) return false;
+		omega::applySpeed(); // scheduler exists by now
 		attachOverlay(this, "menu");
 		return true;
 	}
@@ -93,6 +96,7 @@ class $modify(OmegaPlayLayer, PlayLayer) {
 		if (!PlayLayer::init(level, dontCreateObjects)) return false;
 		omega::logReset();
 		omega::bufferReset();
+		omega::applySpeed();
 		return true;
 	}
 
@@ -101,11 +105,29 @@ class $modify(OmegaPlayLayer, PlayLayer) {
 		omega::bufferReset(); // death / restart: drop any pending press
 	}
 
+	// Noclip: ignore deaths, except the anti-cheat spike (so it behaves like normal noclip tools).
+	void destroyPlayer(PlayerObject* player, GameObject* object) {
+		if (omega::hacks().noclip && object != m_anticheatSpike) return;
+		PlayLayer::destroyPlayer(player, object);
+	}
+
+	// Safe Mode: do not let a level be completed while cheats are active.
+	void levelComplete() {
+		if (omega::hacks().safeMode && omega::cheating()) {
+			FLAlertLayer::create(
+				"Omega Dynamic",
+				"Safe Mode: no se puede completar el nivel con trucos activos (Noclip / velocidad distinta de 1.00x).",
+				"OK")->show();
+			this->resetLevel();
+			return;
+		}
+		PlayLayer::levelComplete();
+	}
+
 	void update(float dt) {
 		PlayLayer::update(dt);
 
 		// Attach to the scene itself (not to PlayLayer/UILayer): screen-space, above everything.
-		// Done lazily here because the layer only has a parent scene after init.
 		if (!m_fields->attached) {
 			if (auto scene = this->getParent()) {
 				attachOverlay(scene, "level");
