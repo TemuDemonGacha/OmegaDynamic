@@ -1,30 +1,30 @@
 # Omega Dynamic
 
-Geometry Dash practice and gameplay-control mod for **Android64**, built with **Geode 6.0.0** for **GD 2.2091**.
+Geometry Dash practice and gameplay-control mod for **Android64**, built with **Geode 6.1.0** for **GD 2.2091**.
 
-> **Status: Phase 1 (project foundation).** The mod only loads and logs a message.
-> No UI, input system or gameplay tools are implemented yet. See `CHANGELOG.md`.
+> **v0.2.0 is untested.** It has not been compiled or run on a device. See `CHANGELOG.md`.
 
-## Roadmap
+## Status
 
-1. Foundation (this phase): metadata, CMake, Android64 CI
-2. Interface: floating button + draggable control deck
-3. Customization: themes, colors, scale, persistence
-4. Game profiles and Dynamic stages
-5. Utilities: FPS counter, frame stepper, StartPos helpers, input log
-6. Input system
-7. Stability and release
+| Feature | Status |
+|---|---|
+| Floating button + draggable deck, minimize | written, untested |
+| Themes, colors, transparency, scale, animation | written, untested |
+| Persistent settings (versioned, clamped) | written, untested |
+| 8 mode profiles / 7 stages (stored values) | written, untested; values not consumed yet |
+| FPS counter | written, untested |
+| Input log | written, untested |
+| Input buffer / predictive correction | **not implemented** |
+| Frame Stepper | **not implemented** |
+| StartPos helpers | **not implemented** |
+| Rounded corners option | **not implemented** |
 
 ## Build
 
-CI (recommended): push to GitHub; `.github/workflows/android.yml` builds Android64 and uploads a `.geode` artifact.
+CI: `.github/workflows/android.yml` builds Android64 and uploads a `.geode` artifact.
 
-Local: install the Geode CLI and SDK, then:
-
-```sh
-geode build --platform android64
-```
+Local: install the Geode CLI and SDK, then `geode build --platform android64`.
 
 ## Install
 
-Copy the generated `omega.dynamic.geode` into the `geode/mods` folder of your Geometry Dash Android install (or install it through Geode).
+Copy `omega.dynamic.geode` into the `geode/mods` folder of your Geometry Dash Android install.
