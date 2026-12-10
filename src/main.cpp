@@ -55,7 +55,7 @@ struct Extrapolated {
 			last = pos;
 			elapsed = 0.f;
 		} else if (elapsed > 0.05f) {
-			vel = {0.f, 0.f}; // standing still
+			vel = CCPoint(0.f, 0.f); // standing still
 		}
 		real = pos;
 		node->CCNode::setPosition(pos + vel * extra);
