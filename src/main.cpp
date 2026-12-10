@@ -46,8 +46,9 @@ class $modify(OmegaBaseGameLayer, GJBaseGameLayer) {
 };
 
 class $modify(OmegaPlayLayer, PlayLayer) {
-	bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-		if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+	// GD 2.2091 signature: init(GJGameLevel*, bool dontCreateObjects)
+	bool init(GJGameLevel* level, bool dontCreateObjects) {
+		if (!PlayLayer::init(level, dontCreateObjects)) return false;
 		omega::logReset();
 		omega::bufferReset();
 		if (auto overlay = omega::Overlay::create()) {
