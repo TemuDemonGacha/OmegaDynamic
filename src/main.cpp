@@ -1,7 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
-#include <Geode/modify/UILayer.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include "Overlay.hpp"
 #include "Settings.hpp"
@@ -26,9 +25,7 @@ int modeOf(PlayerObject* p) {
 	return 0;
 }
 
-// Adds the overlay (button + deck) to a screen-space parent, plus a 3 s banner that proves
-// the mod ran. If you see the banner but no button, the problem is the button; if you see
-// neither, the mod/hook is not running (check Geode > Mods for load errors).
+// Adds the overlay (button + deck) to a parent plus a 3 s banner showing the mod ran.
 void attachOverlay(CCNode* parent, char const* where) {
 	if (!parent) return;
 	auto id = "omega-overlay"_spr;
@@ -63,20 +60,10 @@ $on_mod(Loaded) {
 	log::info("Omega Dynamic v{} loaded", Mod::get()->getVersion().toVString());
 }
 
-// Main menu: lets you confirm the mod loads and the button renders without opening a level.
 class $modify(OmegaMenuLayer, MenuLayer) {
 	bool init() {
 		if (!MenuLayer::init()) return false;
 		attachOverlay(this, "menu");
-		return true;
-	}
-};
-
-// In-level HUD layer: screen-space, so the button is not affected by the game camera.
-class $modify(OmegaUILayer, UILayer) {
-	bool init(GJBaseGameLayer* layer) {
-		if (!UILayer::init(layer)) return false;
-		attachOverlay(this, "level");
 		return true;
 	}
 };
@@ -97,6 +84,10 @@ class $modify(OmegaBaseGameLayer, GJBaseGameLayer) {
 };
 
 class $modify(OmegaPlayLayer, PlayLayer) {
+	struct Fields {
+		bool attached = false;
+	};
+
 	// GD 2.2091 signature: init(GJGameLevel*, bool dontCreateObjects)
 	bool init(GJGameLevel* level, bool dontCreateObjects) {
 		if (!PlayLayer::init(level, dontCreateObjects)) return false;
@@ -112,6 +103,16 @@ class $modify(OmegaPlayLayer, PlayLayer) {
 
 	void update(float dt) {
 		PlayLayer::update(dt);
+
+		// Attach to the scene itself (not to PlayLayer/UILayer): screen-space, above everything.
+		// Done lazily here because the layer only has a parent scene after init.
+		if (!m_fields->attached) {
+			if (auto scene = this->getParent()) {
+				attachOverlay(scene, "level");
+				m_fields->attached = true;
+			}
+		}
+
 		if (!m_player1) return;
 		auto action = omega::bufferOnFrame(
 			m_player1->m_isOnGround, m_player1->m_isDead, modeOf(m_player1));

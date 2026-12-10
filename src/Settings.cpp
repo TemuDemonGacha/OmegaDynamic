@@ -69,6 +69,7 @@ void load() {
 		g.stages[i].strength = geti(p + "str", 50, 0, 100);
 		g.stages[i].timingMs = geti(p + "time", 60, 0, 200);
 	}
+	log::info("Omega Dynamic: settings loaded (preset {}, scale {}%)", g.preset, g.scalePct);
 }
 
 void save() {
@@ -103,6 +104,9 @@ void save() {
 		seti(p + "str", g.stages[i].strength);
 		seti(p + "time", g.stages[i].timingMs);
 	}
+	// Saved values are normally only written when the game exits cleanly. On Android the app
+	// is often killed from the background, so write to disk now.
+	(void)m->saveData();
 }
 
 } // namespace omega

@@ -11,6 +11,11 @@ endif()
 
 project(OmegaDynamic VERSION 0.3.0)
 
+# Make logo.png available in-game as a sprite: "logo.png"_spr loads resources/logo.png.
+if (EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/logo.png)
+	file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/logo.png DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/resources)
+endif()
+
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCES})

@@ -14,6 +14,7 @@ constexpr float kH = 215.f;
 constexpr float kHeader = 24.f;
 constexpr float kRow = 20.f;
 constexpr float kFabRadius = 22.f;
+constexpr float kFabSize = 40.f;
 constexpr int kLogLines = 5;
 constexpr char const* kTabNames[4] = {"Tema", "Etapas", "Modos", "Tools"};
 
@@ -381,17 +382,22 @@ void Overlay::rebuild() {
 		}
 	}
 
-	// FAB colors follow the theme
+	// Floating button = the mod logo (resources/logo.png, copied from the repo's logo.png at
+	// build time). If the texture cannot be loaded, draw a plain accent square with "OD".
 	m_fab->removeAllChildren();
-	auto spr = CCSprite::createWithSpriteFrameName("GJ_button_01.png");
-	spr->setScale(0.6f);
-	spr->setColor(rgb(c.accent));
-	spr->setOpacity(static_cast<GLubyte>(std::max(120, s.opacity)));
-	m_fab->addChild(spr);
-	auto l = CCLabelBMFont::create("OD", "bigFont.fnt");
-	l->setScale(0.45f);
-	l->setColor(rgb(c.bg));
-	m_fab->addChild(l, 1);
+	if (auto logo = CCSprite::create("logo.png"_spr)) {
+		logo->setScale(kFabSize / logo->getContentSize().width);
+		m_fab->addChild(logo);
+	} else {
+		auto base = extension::CCScale9Sprite::create("square02_001.png");
+		base->setContentSize({kFabSize, kFabSize});
+		base->setColor(rgb(c.accent));
+		m_fab->addChild(base);
+		auto l = CCLabelBMFont::create("OD", "bigFont.fnt");
+		l->setScale(0.5f);
+		l->setColor(rgb(c.bg));
+		m_fab->addChild(l, 1);
+	}
 
 	m_fpsLabel->setColor(rgb(c.text));
 	applyScale();
